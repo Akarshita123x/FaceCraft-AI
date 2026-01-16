@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FaceCraft AI</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+
+<style>
+body{
+  margin:0;
+  font-family:Poppins, sans-serif;
+  background:linear-gradient(135deg,#071a3d,#0b2c66);
+  color:#f5f1e6;
+  display:flex;
+  justify-content:center;
+  min-height:100vh;
+}
+
+.app{
+  width:100%;
+  max-width:520px;
+  background:#0c2554;
+  margin:20px;
+  padding:30px;
+  border-radius:18px;
+  box-shadow:0 15px 40px rgba(0,0,0,.6);
+}
+
+.page{display:none;}
+.page.active{display:block;}
+
+button{
+  width:100%;
+  padding:14px;
+  margin-top:15px;
+  border:none;
+  border-radius:12px;
+  font-size:16px;
+  font-weight:600;
+  cursor:pointer;
+  background:#e6c07b;
+  color:#10224f;
+}
+
+input,select{
+  width:100%;
+  padding:12px;
+  margin-top:10px;
+  border-radius:10px;
+  border:none;
+  background:#1a3a73;
+  color:#fff;
+}
+
+video,canvas,img{
+  width:100%;
+  border-radius:12px;
+  margin-top:10px;
+}
+
+.report-box{
+  background:#102c5f;
+  padding:20px;
+  border-radius:16px;
+  margin-top:20px;
+}
+
+.tag{
+  display:inline-block;
+  background:#e6c07b;
+  color:#10224f;
+  padding:6px 10px;
+  border-radius:10px;
+  font-size:13px;
+  margin:4px 4px 0 0;
+  font-weight:600;
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+<div id="page1" class="page active">
+  <h1>FaceCraft AI</h1>
+  <p>Camera-based personalized skin analysis.</p>
+  <button onclick="goToPage(2)">Start</button>
+</div>
+
+<div id="page2" class="page">
+  <h2>Your Details</h2>
+
+  <input id="name" placeholder="Your Name">
+  <input id="age" type="number" placeholder="Your Age">
+
+  <button onclick="startCamera()">Open Camera</button>
+  <video id="video" autoplay playsinline></video>
+  <button onclick="takePhoto()">Click Photo</button>
+
+  <canvas id="canvas" style="display:none;"></canvas>
+
+  <select id="concern">
+    <option value="">Select Skin Concern</option>
+    <option>Acne</option>
+    <option>Pigmentation</option>
+    <option>Dryness</option>
+    <option>Oily</option>
+    <option>Wrinkles</option>
+  </select>
+
+  <button onclick="generateReport()">Generate My Report</button>
+  <div id="report"></div>
+</div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+
+<script>
+let stream;
+let capturedImage="";
+
+function goToPage(n){
+  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+  document.getElementById("page"+n).classList.add("active");
+}
+
+async function startCamera(){
+  stream = await navigator.mediaDevices.getUserMedia({
+    video:{facingMode:"user"},
+    audio:false
+  });
+  document.getElementById("video").srcObject = stream;
+}
+
+function takePhoto(){
+  const video=document.getElementById("video");
+  const canvas=document.getElementById("canvas");
+  const ctx=canvas.getContext("2d");
+
+  canvas.width=video.videoWidth;
+  canvas.height=video.videoHeight;
+  ctx.drawImage(video,0,0);
+
+  capturedImage = canvas.toDataURL("image/jpeg");
+  stream.getTracks().forEach(t=>t.stop());
+}
+
+function generateReport(){
+  const name=document.getElementById("name").value.trim();
+  const age=document.getElementById("age").value;
+  const concern=document.getElementById("concern").value;
+  const report=document.getElementById("report");
+
+  if(!name||!age||!concern||!capturedImage){
+    alert("Fill everything and take a photo.");
+    return;
+  }
+
+  const data={
+    Acne:{
+      reasons:["Clogged pores","Hormonal imbalance","Bacteria buildup"],
+      cures:["Aloe vera","Tea tree oil","Ice therapy"],
+      products:["CeraVe Cleanser","La Roche-Posay Effaclar","Minimalist Salicylic Serum"]
+    },
+    Pigmentation:{
+      reasons:["Sun exposure","Melanin overproduction","Post acne marks"],
+      cures:["Sunscreen","Licorice extract","Vitamin C"],
+      products:["Vitamin C Serum","Niacinamide Serum","Broad-spectrum SPF 50"]
+    },
+    Dryness:{
+      reasons:["Low hydration","Harsh cleansers","Weather damage"],
+      cures:["Honey mask","Oatmeal scrub","Warm oil massage"],
+      products:["Cetaphil Moisturizer","Neutrogena Hydro Boost","Simple Hydrating Cream"]
+    },
+    Oily:{
+      reasons:["Excess sebum","Humidity","Genetics"],
+      cures:["Clay masks","Rose water","Green tea"],
+      products:["Sebamed Gel","Minimalist Niacinamide","COSRX Low pH Cleanser"]
+    },
+    Wrinkles:{
+      reasons:["Aging","Sun damage","Loss of collagen"],
+      cures:["Antioxidants","Face massage","Aloe gel"],
+      products:["Retinol Serum","Hyaluronic Acid","Peptide Cream"]
+    }
+  };
+
+  const d=data[concern];
+
+  report.innerHTML=`
+  <div class="report-box">
+    <img src="${capturedImage}">
+    <p><strong>Name:</strong> ${name}</p>
+    <p><strong>Age:</strong> ${age}</p>
+    <p><strong>Concern:</strong> ${concern}</p>
+
+    <p><strong>Why it happens:</strong></p>
+    ${d.reasons.map(r=>`<span class="tag">${r}</span>`).join("")}
+
+    <p style="margin-top:10px;"><strong>Natural care:</strong></p>
+    ${d.cures.map(c=>`<span class="tag">${c}</span>`).join("")}
+
+    <p style="margin-top:10px;"><strong>Recommended products:</strong></p>
+    ${d.products.map(p=>`<span class="tag">${p}</span>`).join("")}
+  </div>`;
+
+  generatePDF(name,age,concern,d);
+}
+
+function generatePDF(name,age,concern,d){
+  const {jsPDF}=window.jspdf;
+  const doc=new jsPDF();
+  let y=20;
+
+  doc.text("FaceCraft AI Skin Report",15,y); y+=10;
+  doc.addImage(capturedImage,"JPEG",15,y,180,90); y+=100;
+
+  doc.text(`Name: ${name}`,15,y); y+=8;
+  doc.text(`Age: ${age}`,15,y); y+=8;
+  doc.text(`Concern: ${concern}`,15,y); y+=10;
+
+  doc.text("Why it happens:",15,y); y+=8;
+  d.reasons.forEach(r=>{doc.text("- "+r,15,y); y+=6});
+
+  y+=6;
+  doc.text("Natural care:",15,y); y+=8;
+  d.cures.forEach(c=>{doc.text("- "+c,15,y); y+=6});
+
+  y+=6;
+  doc.text("Recommended products:",15,y); y+=8;
+  d.products.forEach(p=>{doc.text("- "+p,15,y); y+=6});
+
+  doc.save(`${name}_FaceCraft_Report.pdf`);
+}
+</script>
+
+</body>
+</html>
